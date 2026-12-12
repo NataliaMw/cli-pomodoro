@@ -5,45 +5,34 @@ import ora from "ora";
 import figlet from "figlet";
 import boxen from "boxen";
 import cliProgress from "cli-progress";
+import { parseArgs, type Config } from "./args.ts";
 
-interface Config {
-  work: number;
-  break: number;
-  rounds: number;
-}
+function readConfig(): Config {
+  const parsed = parseArgs(process.argv.slice(2));
 
-function parseArgs(): Config {
-  const args = process.argv.slice(2);
-  const config: Config = { work: 25, break: 5, rounds: 4 };
-
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--work" && args[i + 1]) {
-      config.work = parseInt(args[i + 1], 10);
-      i++;
-    } else if (args[i] === "--break" && args[i + 1]) {
-      config.break = parseInt(args[i + 1], 10);
-      i++;
-    } else if (args[i] === "--rounds" && args[i + 1]) {
-      config.rounds = parseInt(args[i + 1], 10);
-      i++;
-    } else if (args[i] === "--help" || args[i] === "-h") {
-      console.log(
-        boxen(
-          chalk.cyan.bold("Usage:\n\n") +
-            chalk.white("  pomodoro [options]\n\n") +
-            chalk.cyan.bold("Options:\n\n") +
-            chalk.white("  --work <min>     Work duration (default: 25)\n") +
-            chalk.white("  --break <min>    Break duration (default: 5)\n") +
-            chalk.white("  --rounds <n>     Number of rounds (default: 4)\n") +
-            chalk.white("  --help, -h       Show this help"),
-          { padding: 1, borderStyle: "round", borderColor: "cyan" }
-        )
-      );
-      process.exit(0);
-    }
+  if (parsed.kind === "error") {
+    console.error(chalk.red("Error:"), parsed.message);
+    console.error(chalk.gray("Run pomodoro --help for the options."));
+    process.exit(1);
   }
 
-  return config;
+  if (parsed.kind === "help") {
+    console.log(
+      boxen(
+        chalk.cyan.bold("Usage:\n\n") +
+          chalk.white("  pomodoro [options]\n\n") +
+          chalk.cyan.bold("Options:\n\n") +
+          chalk.white("  --work <min>     Work duration (default: 25)\n") +
+          chalk.white("  --break <min>    Break duration (default: 5)\n") +
+          chalk.white("  --rounds <n>     Number of rounds (default: 4)\n") +
+          chalk.white("  --help, -h       Show this help"),
+        { padding: 1, borderStyle: "round", borderColor: "cyan" }
+      )
+    );
+    process.exit(0);
+  }
+
+  return parsed.config;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -61,7 +50,7 @@ async function countdown(
   label: string,
   colorFn: (s: string) => string
 ): Promise<void> {
-  const totalSeconds = durationMinutes * 60;
+  const totalSeconds = Math.round(durationMinutes * 60);
 
   const bar = new cliProgress.SingleBar(
     {
@@ -141,7 +130,7 @@ function showConfig(config: Config): void {
 
 function showSummary(config: Config, totalWorkMinutes: number): void {
   const hours = Math.floor(totalWorkMinutes / 60);
-  const mins = totalWorkMinutes % 60;
+  const mins = Math.round((totalWorkMinutes % 60) * 10) / 10;
   const timeStr = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 
   const summary =
@@ -170,7 +159,7 @@ function showSummary(config: Config, totalWorkMinutes: number): void {
 }
 
 async function main(): Promise<void> {
-  const config = parseArgs();
+  const config = readConfig();
 
   console.clear();
   showTitle();
