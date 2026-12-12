@@ -57,7 +57,7 @@ npm run build
 
 ## What I would do next
 
-Pause and resume with the space bar, and a longer break after every fourth round, which the summary already promises.
+Pause and resume with the space bar, and a longer break after every fourth round.
 
 ## License
 
